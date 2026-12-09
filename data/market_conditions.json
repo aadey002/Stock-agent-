@@ -1,42 +1,48 @@
 {
-  "timestamp": "2026-12-08T03:27:40.721455",
+  "timestamp": "2026-12-09T00:37:19.665490",
   "trade_allowed": true,
   "position_size_multiplier": 1.0,
   "conditions": {
     "volatility": {
-      "vix_estimate": 17.11,
-      "uvxy_price": 21.39,
+      "vix_estimate": 16.01,
+      "uvxy_price": 20.01,
       "level": "LOW",
       "status": "OK",
       "recommendation": "LOW_VOL"
     },
     "economic_calendar": {
       "events_today": 0,
-      "events_tomorrow": 0,
-      "upcoming_events": [],
-      "status": "OK",
-      "recommendation": "CLEAR"
+      "events_tomorrow": 1,
+      "upcoming_events": [
+        {
+          "name": "CPI Release",
+          "impact": "HIGH",
+          "timing": "TOMORROW"
+        }
+      ],
+      "status": "OK"
     },
     "sentiment": {
-      "sentiment": "BEARISH",
-      "sentiment_score": 26,
+      "sentiment": "NEUTRAL",
+      "sentiment_score": 50,
       "fear_greed": "FEAR",
       "fear_greed_score": 30,
-      "momentum_5d": -2.42,
-      "momentum_20d": -4.19,
+      "momentum_5d": -1.96,
+      "momentum_20d": -3.76,
       "status": "OK"
     },
     "sector_rotation": {
       "rotation": "RISK_OFF",
-      "rotation_strength": 2.89,
-      "cyclical_avg": -1.6,
-      "defensive_avg": 1.28,
-      "strongest": "Utilities (+1.38%)",
-      "weakest": "Technology (-2.85%)",
+      "rotation_strength": 1.98,
+      "cyclical_avg": -1.25,
+      "defensive_avg": 0.73,
+      "strongest": "Healthcare (+0.98%)",
+      "weakest": "Consumer Disc (-2.58%)",
       "status": "OK"
     }
   },
   "warnings": [
+    "CALENDAR: CPI Release - TOMORROW - HIGH IMPACT",
     "ROTATION: RISK-OFF detected - Defensive sectors leading"
   ],
   "overall_score": 45
