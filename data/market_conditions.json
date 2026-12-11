@@ -1,18 +1,18 @@
 {
-  "timestamp": "2026-12-10T04:59:36.868085",
+  "timestamp": "2026-12-11T07:03:09.545410",
   "trade_allowed": true,
   "position_size_multiplier": 0.5,
   "conditions": {
     "volatility": {
-      "vix_estimate": 15.43,
-      "uvxy_price": 19.29,
-      "level": "LOW",
+      "vix_estimate": 18.68,
+      "uvxy_price": 23.35,
+      "level": "MODERATE",
       "status": "OK",
-      "recommendation": "LOW_VOL"
+      "recommendation": "NORMAL"
     },
     "economic_calendar": {
-      "events_today": 1,
-      "events_tomorrow": 1,
+      "events_today": 2,
+      "events_tomorrow": 0,
       "upcoming_events": [
         {
           "name": "CPI Release",
@@ -22,34 +22,35 @@
         {
           "name": "PPI Release",
           "impact": "MEDIUM",
-          "timing": "TOMORROW"
+          "timing": "TODAY"
         }
       ],
       "status": "OK",
       "recommendation": "REDUCE_EXPOSURE"
     },
     "sentiment": {
-      "sentiment": "NEUTRAL",
-      "sentiment_score": 50,
-      "fear_greed": "FEAR",
-      "fear_greed_score": 30,
-      "momentum_5d": -1.95,
-      "momentum_20d": -3.36,
+      "sentiment": "BEARISH",
+      "sentiment_score": 16,
+      "fear_greed": "EXTREME_FEAR",
+      "fear_greed_score": 15,
+      "momentum_5d": -3.38,
+      "momentum_20d": -7.41,
       "status": "OK"
     },
     "sector_rotation": {
       "rotation": "RISK_OFF",
-      "rotation_strength": 1.23,
-      "cyclical_avg": -0.95,
-      "defensive_avg": 0.28,
-      "strongest": "Industrials (+0.98%)",
-      "weakest": "Consumer Disc (-2.98%)",
+      "rotation_strength": 4.03,
+      "cyclical_avg": -5.23,
+      "defensive_avg": -1.2,
+      "strongest": "Healthcare (-0.64%)",
+      "weakest": "Technology (-6.85%)",
       "status": "OK"
     }
   },
   "warnings": [
     "CALENDAR: CPI Release - TODAY - HIGH IMPACT",
+    "WARNING: EXTREME FEAR - Potential bounce opportunity",
     "ROTATION: RISK-OFF detected - Defensive sectors leading"
   ],
-  "overall_score": 35
+  "overall_score": 15
 }
