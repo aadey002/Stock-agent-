@@ -33,6 +33,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional, Dict
 from enum import Enum
 import pandas as pd
+import yahoo_data
 
 # =========================================================================
 # CONFIG
@@ -50,8 +51,7 @@ GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-70b-versatile")
 GROQ_TIMEOUT = 60
 GROQ_ENABLED = os.getenv("GROQ_ENABLED", "true").lower() == "true"
 
-# Tiingo API
-TIINGO_TOKEN = os.getenv("TIINGO_TOKEN", "")
+# Market data: free Yahoo Finance via yahoo_data.py (no API key)
 
 # =========================================================================
 # ENUMS
@@ -548,18 +548,10 @@ class Bar:
     volume: float
 
 def fetch_data(symbol: str, start: str) -> List[Bar]:
-    token = TIINGO_TOKEN
-    if not token:
-        logger.error("TIINGO_TOKEN not set!")
-        return []
-    
-    url = f"https://api.tiingo.com/tiingo/daily/{symbol}/prices?startDate={start}&token={token}"
+    """Daily bars from free Yahoo Finance data (replaces the old Tiingo call)."""
     try:
-        req = urllib.request.Request(url)
-        req.add_header('User-Agent', 'StockAgent/1.0')
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode('utf-8'))
-            return [Bar(i['date'], i['open'], i['high'], i['low'], i['close'], i['volume']) for i in data]
+        data = yahoo_data.daily_bars(symbol, start)
+        return [Bar(i['date'], i['open'], i['high'], i['low'], i['close'], i['volume']) for i in data]
     except Exception as e:
         logger.error(f"Fetch error: {e}")
         return []
@@ -638,7 +630,9 @@ def main():
     logger.info("=" * 70)
     
     sq9 = GannSquareOf9.calculate_levels(price)
-    logger.info(f"SQ9: R={[f'${r[\"price\"]}' for r in sq9['resistance'][:3]]} | S={[f'${s[\"price\"]}' for s in sq9['support'][:3]]}")
+    sq9_res = [f"${r['price']}" for r in sq9['resistance'][:3]]
+    sq9_sup = [f"${s['price']}" for s in sq9['support'][:3]]
+    logger.info(f"SQ9: R={sq9_res} | S={sq9_sup}")
     
     pivot = datetime.now() - timedelta(days=30)
     cycles = GannTimeCycles.calculate(pivot, datetime.now())

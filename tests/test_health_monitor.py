@@ -164,5 +164,15 @@ class TestHealthMonitorEdgeCases(InTempDir):
         self.assertEqual(self.monitor.check_data_freshness(), HealthStatus.CRITICAL)
 
 
+def run_tests():
+    """Run both test classes; return 0 if all pass (used by run_all_tests.py)."""
+    loader = unittest.TestLoader()
+    suite = unittest.TestSuite()
+    suite.addTests(loader.loadTestsFromTestCase(TestHealthMonitor))
+    suite.addTests(loader.loadTestsFromTestCase(TestHealthMonitorEdgeCases))
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    return 0 if result.wasSuccessful() else 1
+
+
 if __name__ == '__main__':
-    unittest.main(verbosity=2)
+    sys.exit(run_tests())

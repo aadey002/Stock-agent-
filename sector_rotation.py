@@ -10,7 +10,7 @@ Helps identify when to rotate between sectors/ETFs.
 import os
 import json
 import logging
-import requests
+import yahoo_data
 import pandas as pd
 from datetime import datetime, timedelta
 
@@ -20,7 +20,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-TIINGO_TOKEN = os.environ.get('TIINGO_TOKEN', '14febdd1820f1a4aa11e1bf920cd3a38950b77a5')
 DATA_DIR = "data"
 REPORTS_DIR = "reports"
 os.makedirs(DATA_DIR, exist_ok=True)
@@ -58,11 +57,9 @@ class SectorRotationTracker:
         
         for ticker, info in SECTORS.items():
             try:
-                url = f"https://api.tiingo.com/tiingo/daily/{ticker}/prices?startDate={start_date}&token={TIINGO_TOKEN}"
-                response = requests.get(url, timeout=15)
+                data = yahoo_data.daily_bars(ticker, start_date)
                 
-                if response.status_code == 200:
-                    data = response.json()
+                if data:
                     if data:
                         df = pd.DataFrame(data)
                         df['date'] = pd.to_datetime(df['date']).dt.strftime('%Y-%m-%d')

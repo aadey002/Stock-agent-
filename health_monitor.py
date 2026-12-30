@@ -39,7 +39,7 @@ class HealthMonitor:
         self.checks['api_connection'] = HealthCheck(
             'API Connection',
             status,
-            'Tiingo API OK' if is_connected else 'Tiingo API unreachable'
+            'Data API OK' if is_connected else 'Data API unreachable'
         )
         self.check_count += 1
         return status
