@@ -3,202 +3,166 @@
 Unit Tests for Health Monitor
 ==============================
 
-Tests the health monitoring system functionality.
+Tests monitoring/health_monitor.py after the move from Tiingo to yfinance
+(check_api_connection -> check_yfinance_connection, check_data_feed ->
+check_data_freshness, plus check_all_symbols).
+
+yfinance is replaced with a fake, so these tests need no network and no
+API key.
 
 Usage:
-    python test_health_monitor.py
+    python -m pytest tests/test_health_monitor.py
 """
 
 import json
 import os
 import sys
+import tempfile
+import types
 import unittest
 from datetime import datetime, timedelta
+from unittest import mock
 
-# Add parent directory to path
+import pandas as pd
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from monitoring.health_monitor import HealthMonitor
+from monitoring.health_monitor import HealthMonitor, HealthStatus  # noqa: E402
 
 
-class TestHealthMonitor(unittest.TestCase):
-    """Test cases for HealthMonitor class."""
-    
+def fake_yfinance(frame=None, error=None):
+    """Build a stand-in yfinance module."""
+    module = types.ModuleType('yfinance')
+
+    class Ticker:
+        def __init__(self, symbol):
+            self.symbol = symbol
+
+        def history(self, period='1d', **kwargs):
+            if error:
+                raise error
+            return frame
+
+    module.Ticker = Ticker
+    return module
+
+
+def write_csv(path, last_date):
+    with open(path, 'w') as f:
+        f.write('Date,Open,High,Low,Close,Volume\n')
+        f.write(f'{last_date:%Y-%m-%d},1,1,1,1,1\n')
+
+
+class InTempDir(unittest.TestCase):
+    """Run each test in an empty folder with a data/ subfolder."""
+
     def setUp(self):
-        """Set up test fixtures."""
+        self._old_cwd = os.getcwd()
+        self._tmp = tempfile.TemporaryDirectory()
+        os.chdir(self._tmp.name)
+        os.makedirs('data')
         self.monitor = HealthMonitor()
-    
+
+    def tearDown(self):
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+
+class TestHealthMonitor(InTempDir):
+
     def test_monitor_initialization(self):
-        """Test that monitor initializes correctly."""
         self.assertIsNotNone(self.monitor)
         self.assertEqual(self.monitor.start_time.date(), datetime.now().date())
-    
-    def test_check_api_connection(self):
-        """Test API connection check."""
-        # This will actually test the API if TIINGO_TOKEN is set
-        result = self.monitor.check_api_connection()
-        
-        self.assertIn('status', result)
-        self.assertIn('message', result)
-        self.assertIn(result['status'], ['HEALTHY', 'UNHEALTHY'])
-    
-    def test_check_data_feed(self):
-        """Test data feed check."""
-        result = self.monitor.check_data_feed()
-        
-        self.assertIn('status', result)
-        self.assertIn('message', result)
-        # Status could be HEALTHY, DEGRADED, or UNHEALTHY
-        self.assertIn(result['status'], ['HEALTHY', 'DEGRADED', 'UNHEALTHY'])
-    
-    def test_check_portfolio(self):
-        """Test portfolio check."""
-        result = self.monitor.check_portfolio()
-        
-        self.assertIn('status', result)
-        self.assertIn('message', result)
-    
-    def test_check_performance(self):
-        """Test performance check."""
-        result = self.monitor.check_performance()
-        
-        self.assertIn('status', result)
-        self.assertIn('message', result)
-    
+        self.assertEqual(self.monitor.check_count, 0)
+        self.assertEqual(self.monitor.get_overall_status(), HealthStatus.OFFLINE)
+
+    def test_check_yfinance_connection_healthy(self):
+        frame = pd.DataFrame({'Close': [600.25]})
+        with mock.patch.dict(sys.modules, {'yfinance': fake_yfinance(frame)}):
+            status = self.monitor.check_yfinance_connection()
+        self.assertEqual(status, HealthStatus.HEALTHY)
+        self.assertIn('600.25', self.monitor.checks['api_connection'].message)
+
+    def test_check_yfinance_connection_empty_is_warning(self):
+        with mock.patch.dict(sys.modules, {'yfinance': fake_yfinance(pd.DataFrame())}):
+            status = self.monitor.check_yfinance_connection()
+        self.assertEqual(status, HealthStatus.WARNING)
+
+    def test_check_data_freshness_fresh(self):
+        write_csv('data/SPY.csv', datetime.now() - timedelta(days=1))
+        self.assertEqual(self.monitor.check_data_freshness(), HealthStatus.HEALTHY)
+
+    def test_check_data_freshness_stale(self):
+        write_csv('data/SPY.csv', datetime.now() - timedelta(days=10))
+        self.assertEqual(self.monitor.check_data_freshness(), HealthStatus.CRITICAL)
+
+    def test_check_all_symbols(self):
+        for s in ['SPY', 'QQQ', 'IWM', 'DIA']:
+            write_csv(f'data/{s}.csv', datetime.now())
+        self.assertEqual(self.monitor.check_all_symbols(), HealthStatus.HEALTHY)
+
     def test_run_all_checks(self):
-        """Test running all health checks."""
-        results = self.monitor.run_all_checks()
-        
-        self.assertIsInstance(results, dict)
-        self.assertIn('checks', results)
-        self.assertIn('overall_status', results)
-        
-        # Verify all 4 checks are present
-        checks = results['checks']
-        self.assertEqual(len(checks), 4)
-        self.assertIn('API Connection', checks)
-        self.assertIn('Data Feed', checks)
-        self.assertIn('Portfolio', checks)
-        self.assertIn('Performance', checks)
-    
+        """All three checks run and appear in the report."""
+        for s in ['SPY', 'QQQ', 'IWM', 'DIA']:
+            write_csv(f'data/{s}.csv', datetime.now())
+        frame = pd.DataFrame({'Close': [600.0]})
+        with mock.patch.dict(sys.modules, {'yfinance': fake_yfinance(frame)}):
+            self.monitor.check_yfinance_connection()
+        self.monitor.check_data_freshness()
+        self.monitor.check_all_symbols()
+        report = self.monitor.get_health_report()
+        self.assertEqual(set(report['checks']), {'api_connection', 'data_freshness', 'symbol_files'})
+        self.assertEqual(report['total_checks'], 3)
+        self.assertEqual(report['overall_status'], 'healthy')
+
     def test_overall_status_logic(self):
-        """Test overall status determination."""
-        results = self.monitor.run_all_checks()
-        overall = results['overall_status']
-        
-        # Overall status should be one of these three
-        self.assertIn(overall, ['HEALTHY', 'DEGRADED', 'UNHEALTHY'])
-        
-        # If all checks are healthy, overall should be healthy
-        all_healthy = all(
-            check['status'] == 'HEALTHY' 
-            for check in results['checks'].values()
-        )
-        if all_healthy:
-            self.assertEqual(overall, 'HEALTHY')
-    
+        """Worst check wins: one critical makes the whole report critical."""
+        for s in ['SPY', 'QQQ', 'IWM', 'DIA']:
+            write_csv(f'data/{s}.csv', datetime.now())
+        self.monitor.check_all_symbols()
+        self.assertEqual(self.monitor.get_overall_status(), HealthStatus.HEALTHY)
+        write_csv('data/SPY.csv', datetime.now() - timedelta(days=4))
+        self.monitor.check_data_freshness()
+        self.assertEqual(self.monitor.get_overall_status(), HealthStatus.WARNING)
+        os.remove('data/SPY.csv')
+        self.monitor.check_data_freshness()
+        self.assertEqual(self.monitor.get_overall_status(), HealthStatus.CRITICAL)
+
     def test_save_report(self):
-        """Test saving health report."""
-        results = self.monitor.run_all_checks()
-        
-        # Save to temp file
-        test_file = 'monitoring/test_health_report.json'
-        
-        try:
-            with open(test_file, 'w') as f:
-                json.dump(results, f, indent=2)
-            
-            # Verify file exists and is valid JSON
-            self.assertTrue(os.path.exists(test_file))
-            
-            with open(test_file, 'r') as f:
-                loaded = json.load(f)
-            
-            self.assertEqual(loaded['overall_status'], results['overall_status'])
-        
-        finally:
-            # Clean up
-            if os.path.exists(test_file):
-                os.remove(test_file)
+        self.monitor.check_all_symbols()
+        path = os.path.join('monitoring', 'test_health_report.json')
+        self.monitor.save_report(path)
+        with open(path) as f:
+            loaded = json.load(f)
+        self.assertEqual(loaded['overall_status'], self.monitor.get_overall_status().value)
+        self.assertIn('symbol_files', loaded['checks'])
 
 
-class TestHealthMonitorEdgeCases(unittest.TestCase):
-    """Test edge cases and error handling."""
-    
-    def setUp(self):
-        """Set up test fixtures."""
-        self.monitor = HealthMonitor()
-    
+class TestHealthMonitorEdgeCases(InTempDir):
+
     def test_missing_data_files(self):
-        """Test behavior when data files are missing."""
-        # This should not crash, but return UNHEALTHY or DEGRADED
-        result = self.monitor.check_data_feed()
-        self.assertIsInstance(result, dict)
-    
-    def test_invalid_api_token(self):
-        """Test behavior with invalid API token."""
-        # Save original token
-        original_token = os.environ.get('TIINGO_TOKEN')
-        
-        try:
-            # Set invalid token
-            os.environ['TIINGO_TOKEN'] = 'invalid_token_12345'
-            
-            monitor = HealthMonitor()
-            result = monitor.check_api_connection()
-            
-            # Should return UNHEALTHY, not crash
-            self.assertEqual(result['status'], 'UNHEALTHY')
-        
-        finally:
-            # Restore original token
-            if original_token:
-                os.environ['TIINGO_TOKEN'] = original_token
-            else:
-                os.environ.pop('TIINGO_TOKEN', None)
-    
-    def test_performance_with_no_trades(self):
-        """Test performance check when no trades exist."""
-        result = self.monitor.check_performance()
-        
-        # Should handle gracefully
-        self.assertIn('status', result)
-        self.assertIsInstance(result['message'], str)
+        """No data files: no crash, and the checks report critical."""
+        self.assertEqual(self.monitor.check_data_freshness(), HealthStatus.CRITICAL)
+        self.assertEqual(self.monitor.check_all_symbols(), HealthStatus.CRITICAL)
 
+    def test_some_symbol_files_missing(self):
+        write_csv('data/SPY.csv', datetime.now())
+        self.assertEqual(self.monitor.check_all_symbols(), HealthStatus.WARNING)
+        self.assertIn('QQQ', self.monitor.checks['symbol_files'].message)
 
-def run_tests():
-    """Run all tests and generate report."""
-    print("=" * 70)
-    print("HEALTH MONITOR TEST SUITE")
-    print("=" * 70)
-    print()
-    
-    # Create test suite
-    loader = unittest.TestLoader()
-    suite = unittest.TestSuite()
-    
-    # Add all test cases
-    suite.addTests(loader.loadTestsFromTestCase(TestHealthMonitor))
-    suite.addTests(loader.loadTestsFromTestCase(TestHealthMonitorEdgeCases))
-    
-    # Run tests with verbose output
-    runner = unittest.TextTestRunner(verbosity=2)
-    result = runner.run(suite)
-    
-    # Print summary
-    print()
-    print("=" * 70)
-    print("TEST SUMMARY")
-    print("=" * 70)
-    print(f"Tests run: {result.testsRun}")
-    print(f"Successes: {result.testsRun - len(result.failures) - len(result.errors)}")
-    print(f"Failures: {len(result.failures)}")
-    print(f"Errors: {len(result.errors)}")
-    print("=" * 70)
-    
-    # Return exit code
-    return 0 if result.wasSuccessful() else 1
+    def test_yfinance_error_is_critical_not_crash(self):
+        """Replaces the old invalid-Tiingo-token test: a fetch error is caught."""
+        broken = fake_yfinance(error=RuntimeError('network down'))
+        with mock.patch.dict(sys.modules, {'yfinance': broken}):
+            status = self.monitor.check_yfinance_connection()
+        self.assertEqual(status, HealthStatus.CRITICAL)
+        self.assertIn('network down', self.monitor.checks['api_connection'].message)
+
+    def test_empty_csv_is_critical(self):
+        with open('data/SPY.csv', 'w') as f:
+            f.write('Date,Open,High,Low,Close,Volume\n')
+        self.assertEqual(self.monitor.check_data_freshness(), HealthStatus.CRITICAL)
 
 
 if __name__ == '__main__':
-    sys.exit(run_tests())
+    unittest.main(verbosity=2)
