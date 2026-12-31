@@ -5812,7 +5812,7 @@ header, .main-header { position: sticky !important; top: 0 !important; z-index: 
                     </div>
                     <div class="sys-info-item">
                         <div class="sys-info-label">Data Source</div>
-                        <div class="sys-info-value">Tiingo API</div>
+                        <div class="sys-info-value">Yahoo Finance (yfinance, free)</div>
                     </div>
                     <div class="sys-info-item">
                         <div class="sys-info-label">Repository</div>
@@ -5833,8 +5833,7 @@ header, .main-header { position: sticky !important; top: 0 !important; z-index: 
                         <div class="troubleshoot-content">
                             <ol>
                                 <li>Check GitHub Actions: <a href="https://github.com/aadey002/Stock-agent-/actions" target="_blank">View Workflows</a></li>
-                                <li>Verify TIINGO_TOKEN secret is set in repository settings</li>
-                                <li>Check if market was open (no updates on weekends/holidays)</li>
+                                                                <li>Check if market was open (no updates on weekends/holidays)</li>
                                 <li>Manually trigger workflow: Actions → Run workflow</li>
                                 <li>Check workflow logs for errors</li>
                             </ol>
@@ -5864,7 +5863,7 @@ header, .main-header { position: sticky !important; top: 0 !important; z-index: 
                                 <li>Check Actions tab for error messages</li>
                                 <li>Common issues: API rate limits, invalid token, network timeouts</li>
                                 <li>Verify Python dependencies are installed</li>
-                                <li>Check if Tiingo API is operational</li>
+                                <li>Check if Yahoo Finance is reachable</li>
                             </ol>
                         </div>
                     </div>
@@ -11728,15 +11727,18 @@ const TRADING_PARAMS = {
 // =====================================================
 
 const OLLAMA_CONFIG = {
-    enabled: true,
+    // Off: a browser page must never hold an API key. Live AI chat needs a
+    // small server function that keeps the key. Until then the chat uses
+    // the built-in local responses (generateLocalResponse).
+    enabled: false,
     endpoint: 'https://api.groq.com/openai/v1',
     model: 'llama-3.3-70b-versatile',
-    apiKey: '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'
+    apiKey: ''
 };
 
 const GLM4_CONFIG = {
     apiUrl: 'https://api.groq.com/openai/v1/chat/completions',
-    apiKey: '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',
+    apiKey: '',
     model: 'llama-3.3-70b-versatile'
 };
 // CORE CALCULATION FUNCTIONS - MUST BE DEFINED FIRST

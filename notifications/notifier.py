@@ -59,6 +59,31 @@ class Notifier:
         logger.info("Notifier initialized")
         logger.info(f"Email: {self.email_enabled}, Discord: {self.discord_enabled}, Slack: {self.slack_enabled}")
     
+    def configured_channels(self) -> List[str]:
+        """Channels that are switched on AND have what they need to send."""
+        channels = []
+        if self.email_enabled and self.email_from and self.email_to:
+            channels.append('email')
+        if self.discord_enabled and self.discord_webhook:
+            channels.append('discord')
+        if self.slack_enabled and self.slack_webhook:
+            channels.append('slack')
+        return channels
+
+    def config_problems(self) -> List[str]:
+        """Half-set-up channels: switched on without an address, or the reverse."""
+        problems = []
+        for name, enabled, target in [
+            ('Discord', self.discord_enabled, self.discord_webhook),
+            ('Slack', self.slack_enabled, self.slack_webhook),
+            ('Email', self.email_enabled, self.email_from and self.email_to),
+        ]:
+            if enabled and not target:
+                problems.append(f"{name} is enabled but its address/webhook is not set")
+            elif target and not enabled:
+                problems.append(f"{name} has an address/webhook but is not enabled")
+        return problems
+
     def send_alert(self, title: str, message: str, severity: str = "INFO") -> bool:
         """
         Send alert notification across all enabled channels.
@@ -133,18 +158,20 @@ Review the signal in your dashboard before taking action.
         Returns:
             True if sent successfully
         """
-        status = health_data.get('overall_status', 'UNKNOWN')
+        # monitoring/health_monitor.py writes lowercase statuses ('healthy',
+        # 'warning', 'critical'); compare case-insensitively.
+        status = str(health_data.get('overall_status', 'UNKNOWN')).upper()
         checks = health_data.get('checks', {})
         
         # Only send alerts for unhealthy states
         if status == 'HEALTHY':
             return True
         
-        severity = "WARNING" if status == "DEGRADED" else "ERROR"
+        severity = "WARNING" if status in ("DEGRADED", "WARNING") else "ERROR"
         
         failed_checks = [
             name for name, result in checks.items() 
-            if result.get('status') != 'HEALTHY'
+            if str(result.get('status', '')).upper() != 'HEALTHY'
         ]
         
         title = f"🚨 System Health Alert: {status}"

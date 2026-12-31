@@ -28,8 +28,6 @@ jobs:
         pip install pandas numpy requests
     
     - name: Run all tests
-      env:
-        TIINGO_TOKEN: ${{ secrets.TIINGO_TOKEN }}
       run: |
         cd tests
         python run_all_tests.py

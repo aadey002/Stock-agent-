@@ -95,7 +95,6 @@ INDICATOR_CONFIG = {
 # =============================================================================
 
 API_CONFIG = {
-    'tiingo_base_url': 'https://api.tiingo.com',
     'data_lookback_days': 1095,     # 3 years of data
     'request_timeout': 30,
     'max_retries': 3,

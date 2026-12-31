@@ -30,8 +30,6 @@ jobs:
       - run: mkdir -p data reports logs
 
       - name: Fetch ALL Symbols
-        env:
-          TIINGO_TOKEN: ${{ secrets.TIINGO_TOKEN }}
         run: python fetch_all_symbols.py
 
       - run: ls -la data/

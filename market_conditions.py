@@ -16,7 +16,7 @@ Usage:
 import os
 import json
 import logging
-import requests
+import yahoo_data
 from datetime import datetime, timedelta
 
 logging.basicConfig(
@@ -26,7 +26,6 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Configuration
-TIINGO_TOKEN = os.environ.get('TIINGO_TOKEN', '14febdd1820f1a4aa11e1bf920cd3a38950b77a5')
 DATA_DIR = "data"
 os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -71,11 +70,9 @@ class MarketConditions:
         logger.info("[VOLATILITY] Checking VIX...")
         
         try:
-            url = f"https://api.tiingo.com/iex?tickers=UVXY&token={TIINGO_TOKEN}"
-            response = requests.get(url, timeout=10)
+            data = yahoo_data.latest_quote("UVXY")
             
-            if response.status_code == 200:
-                data = response.json()
+            if data:
                 if data and len(data) > 0:
                     price = data[0].get('last', 0) or data[0].get('tngoLast', 0)
                     estimated_vix = price * 0.8
@@ -205,11 +202,9 @@ class MarketConditions:
         
         try:
             start_date = (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d')
-            url = f"https://api.tiingo.com/tiingo/daily/SPY/prices?startDate={start_date}&token={TIINGO_TOKEN}"
-            response = requests.get(url, timeout=10)
+            data = yahoo_data.daily_bars("SPY", start_date)
             
-            if response.status_code == 200:
-                data = response.json()
+            if data:
                 if data and len(data) >= 5:
                     closes = [d['close'] for d in data]
                     
@@ -303,11 +298,9 @@ class MarketConditions:
             
             for ticker, name in sectors.items():
                 start_date = (datetime.now() - timedelta(days=10)).strftime('%Y-%m-%d')
-                url = f"https://api.tiingo.com/tiingo/daily/{ticker}/prices?startDate={start_date}&token={TIINGO_TOKEN}"
-                response = requests.get(url, timeout=10)
+                data = yahoo_data.daily_bars(ticker, start_date)
                 
-                if response.status_code == 200:
-                    data = response.json()
+                if data:
                     if data and len(data) >= 2:
                         perf_5d = ((data[-1]['close'] - data[0]['close']) / data[0]['close']) * 100
                         sector_performance[ticker] = {
