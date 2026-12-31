@@ -45,7 +45,7 @@ if ACTIVE_SYMBOL not in SUPPORTED_SYMBOLS:
     ACTIVE_SYMBOL = "SPY"
 
 # Groq Cloud API (FREE & Fast!)
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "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")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_API_URL = os.getenv("GROQ_API_URL", "https://api.groq.com/openai/v1/chat/completions")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-70b-versatile")
 GROQ_TIMEOUT = 60
