@@ -1,13 +1,14 @@
 {
-  "timestamp": "2026-12-31T01:22:03.746622",
+  "timestamp": "2026-12-31T20:51:26.757632",
   "trade_allowed": true,
   "position_size_multiplier": 1.0,
   "conditions": {
     "volatility": {
-      "vix_estimate": "N/A",
-      "level": "UNKNOWN",
-      "status": "API_ERROR",
-      "recommendation": "PROCEED_WITH_CAUTION"
+      "vix_estimate": 13.68,
+      "uvxy_price": 17.1,
+      "level": "LOW",
+      "status": "OK",
+      "recommendation": "LOW_VOL"
     },
     "economic_calendar": {
       "events_today": 0,
@@ -17,14 +18,26 @@
       "recommendation": "CLEAR"
     },
     "sentiment": {
-      "status": "API_ERROR",
-      "sentiment": "UNKNOWN"
+      "sentiment": "BEARISH",
+      "sentiment_score": 25,
+      "fear_greed": "FEAR",
+      "fear_greed_score": 30,
+      "momentum_5d": -2.5,
+      "momentum_20d": -2.34,
+      "status": "OK"
     },
     "sector_rotation": {
-      "status": "NO_DATA",
-      "rotation": "UNKNOWN"
+      "rotation": "RISK_OFF",
+      "rotation_strength": 1.65,
+      "cyclical_avg": -1.37,
+      "defensive_avg": 0.28,
+      "strongest": "Energy (+3.56%)",
+      "weakest": "Technology (-3.64%)",
+      "status": "OK"
     }
   },
-  "warnings": [],
-  "overall_score": 50
+  "warnings": [
+    "ROTATION: RISK-OFF detected - Defensive sectors leading"
+  ],
+  "overall_score": 45
 }
