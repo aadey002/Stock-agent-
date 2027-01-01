@@ -1,43 +1,49 @@
 {
-  "timestamp": "2026-12-31T20:51:26.757632",
+  "timestamp": "2027-01-01T01:51:18.952345",
   "trade_allowed": true,
-  "position_size_multiplier": 1.0,
+  "position_size_multiplier": 0.5,
   "conditions": {
     "volatility": {
-      "vix_estimate": 13.68,
-      "uvxy_price": 17.1,
+      "vix_estimate": 13.5,
+      "uvxy_price": 16.88,
       "level": "LOW",
       "status": "OK",
       "recommendation": "LOW_VOL"
     },
     "economic_calendar": {
-      "events_today": 0,
+      "events_today": 1,
       "events_tomorrow": 0,
-      "upcoming_events": [],
+      "upcoming_events": [
+        {
+          "name": "Non-Farm Payrolls",
+          "impact": "HIGH",
+          "timing": "TODAY"
+        }
+      ],
       "status": "OK",
-      "recommendation": "CLEAR"
+      "recommendation": "REDUCE_EXPOSURE"
     },
     "sentiment": {
-      "sentiment": "BEARISH",
-      "sentiment_score": 25,
-      "fear_greed": "FEAR",
-      "fear_greed_score": 30,
-      "momentum_5d": -2.5,
-      "momentum_20d": -2.34,
+      "sentiment": "NEUTRAL",
+      "sentiment_score": 50,
+      "fear_greed": "NEUTRAL",
+      "fear_greed_score": 50,
+      "momentum_5d": NaN,
+      "momentum_20d": NaN,
       "status": "OK"
     },
     "sector_rotation": {
-      "rotation": "RISK_OFF",
-      "rotation_strength": 1.65,
-      "cyclical_avg": -1.37,
-      "defensive_avg": 0.28,
-      "strongest": "Energy (+3.56%)",
-      "weakest": "Technology (-3.64%)",
+      "rotation": "NEUTRAL",
+      "rotation_strength": 0,
+      "cyclical_avg": NaN,
+      "defensive_avg": NaN,
+      "strongest": "Technology (+nan%)",
+      "weakest": "Utilities (+nan%)",
       "status": "OK"
     }
   },
   "warnings": [
-    "ROTATION: RISK-OFF detected - Defensive sectors leading"
+    "CALENDAR: Non-Farm Payrolls - TODAY - HIGH IMPACT"
   ],
   "overall_score": 45
 }
